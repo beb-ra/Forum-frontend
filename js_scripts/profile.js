@@ -595,6 +595,11 @@ async function saveBan(btn) {
     const reason = document.getElementById('banReason').value.trim();
     if (!reason) { showMessage('Укажите причину бана', false); return; }
 
+    if (reason.length > 2000) {
+        showMessage('Причина бана слишком длинная (максимум 2000 символов)');
+        return;
+    }
+
     const durationDays = document.getElementById('banDuration').value;
     let expiresDate = null;
     if (durationDays) {
@@ -793,6 +798,11 @@ async function saveEmail(btn) {
         return;
     }
 
+    if (newEmail.length > 255) {
+    	showMessage('Email слишком длинный');
+    	return;
+    }
+
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(newEmail)) {
         showMessage('Введите корректный адрес электронной почты');
@@ -854,6 +864,11 @@ async function savePassword(btn) {
         return;
     }
 
+    if (newPassword.length > 100) {
+    	showMessage('Пароль слишком длинный');
+    	return;
+    }
+
     try {
         const res = await fetch(`${API_URL}/api/users/me/password`, {
             method: 'PUT',
@@ -893,7 +908,11 @@ function openProfileEditModal(user) {
 
     document.getElementById('editUsernameInput').value = user.username || '';
     document.getElementById('editAvatarPreview').src = getAvatarUrl(user);
-    document.getElementById('editDescriptionInput').value = user.description || '';
+
+    const descEl = document.getElementById('editDescriptionInput');
+    descEl.value = user.description || '';
+    attachCharCounter(descEl, 5000);
+
     document.getElementById('profileEditModal').classList.add('open');
 }
 
@@ -929,8 +948,8 @@ async function saveProfileChanges(btn) {
         return;
     }
 
-    if (newUsername.length > 15) {
-        showMessage('Новое имя слишком длинное');
+    if (newUsername.length > 50) {
+        showMessage('Имя пользователя слишком длинное');
         return;
     }
 

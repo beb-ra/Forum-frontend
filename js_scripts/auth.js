@@ -3,6 +3,21 @@
             const email = document.getElementById('loginEmail').value;
             const password = document.getElementById('loginPassword').value;
 
+	    if (!email || !password) {
+            	showMessage('Заполните все поля');
+            	return;
+            }
+
+            if (email.length > 255) {
+            	showMessage('Email слишком длинный');
+            	return;
+            }
+
+            if (password.length > 100) {
+            	showMessage('Пароль слишком длинный');
+            	return;
+            }
+
             try {
                 const res = await fetch(`${API_URL}/api/auth/login`, {
                     method: 'POST',
@@ -35,6 +50,19 @@
 
 	    if (!username || !email || !password) {
         	showMessage('Заполните все поля');
+        	return;
+    	    }
+
+	    if (username.length > 50) {
+        	showMessage('Имя пользователя слишком длинное');
+        	return;
+    	    }
+    	    if (email.length > 255) {
+        	showMessage('Email слишком длинный');
+        	return;
+    	    }
+    	    if (password.length > 100) {
+        	showMessage('Пароль слишком длинный');
         	return;
     	    }
 

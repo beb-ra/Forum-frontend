@@ -111,6 +111,11 @@ async function createSubforum(btn) {
 
         if (!name) { showMessage('Введите название подфорума'); return; }
 
+	if (name.length > 50) {
+        	showMessage('Название подфорума слишком длинное (максимум 50 символов)');
+        	return;
+        }
+
         try {
             const res = await fetch(`${API_URL}/api/subforums`, {
                 method: 'POST',
@@ -495,6 +500,11 @@ async function createPost(btn) {
         if (!title || !content) {
             showMessage('Заполните заголовок и текст', false);
             return;
+        }
+
+	if (title.length > 255) {
+        	showMessage('Заголовок поста слишком длинный');
+        	return;
         }
 
         try {
@@ -943,7 +953,10 @@ function startReply(commentId) {
     if (!form) return;
     form.style.display = 'block';
     const ta = document.getElementById('reply-text-' + commentId);
-    if (ta) ta.focus();
+    if (ta) {
+        attachCharCounter(ta, 1000);
+        ta.focus();
+    }
 }
 
 function cancelReply(commentId) {
@@ -1416,6 +1429,11 @@ async function createTag(btn) {
         const input = document.getElementById('newTagName');
         const name = input.value.trim();
         if (!name) return showMessage('Введите название тега');
+
+	if (name.length > 20) {
+        	showMessage('Название тега слишком длинное (максимум 20 символов)');
+        	return;
+        }
         const token = getToken();
         try {
             const res = await fetch(`${API_URL}/api/tags`, {
