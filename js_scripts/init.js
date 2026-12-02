@@ -124,11 +124,103 @@ document.getElementById('globalSearchInput').addEventListener('input', function 
 document.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && !e.shiftKey) {
         const target = e.target;
+	if (!target) return;
+
+	if (target.closest('#loginSection') && target.tagName === 'INPUT') {
+            e.preventDefault();
+            const inputs = [...document.querySelectorAll('#loginSection input')];
+            const nextInput = inputs[inputs.indexOf(target) + 1];
+
+            if (nextInput) {
+                nextInput.focus();
+            } else {
+                const loginBtn = document.querySelector('#loginSection button');
+                if (loginBtn) login(loginBtn);
+            }
+            return;
+        }
+
+        if (target.closest('#registerSection') && target.tagName === 'INPUT') {
+            e.preventDefault();
+            const inputs = [...document.querySelectorAll('#registerSection input')];
+            const nextInput = inputs[inputs.indexOf(target) + 1];
+
+            if (nextInput) {
+                nextInput.focus();
+            } else {
+                const regBtn = document.querySelector('#registerSection button');
+                if (regBtn) register(regBtn);
+            }
+            return;
+        }if (target.closest('#loginSection') && target.tagName === 'INPUT') {
+            e.preventDefault();
+            const inputs = [...document.querySelectorAll('#loginSection input')];
+            const nextInput = inputs[inputs.indexOf(target) + 1];
+
+            if (nextInput) {
+                nextInput.focus();
+            } else {
+                const loginBtn = document.querySelector('#loginSection button');
+                if (loginBtn) login(loginBtn);
+            }
+            return;
+        }
+
+        if (target.closest('#registerSection') && target.tagName === 'INPUT') {
+            e.preventDefault();
+            const inputs = [...document.querySelectorAll('#registerSection input')];
+            const nextInput = inputs[inputs.indexOf(target) + 1];
+
+            if (nextInput) {
+                nextInput.focus();
+            } else {
+                const regBtn = document.querySelector('#registerSection button');
+                if (regBtn) register(regBtn);
+            }
+            return;
+        }
+
+	if (target.closest('#emailModal') && target.tagName === 'INPUT') {
+            e.preventDefault();
+            const inputs = [...document.querySelectorAll('#emailModal input')];
+            const nextInput = inputs[inputs.indexOf(target) + 1];
+
+            if (nextInput) {
+                nextInput.focus();
+            } else {
+                const saveBtn = document.querySelector('#emailModal button.success');
+                if (saveBtn) saveEmail(saveBtn);
+            }
+            return;
+        }
+
+        if (target.closest('#passwordModal') && target.tagName === 'INPUT') {
+            e.preventDefault();
+            const inputs = [...document.querySelectorAll('#passwordModal input')];
+            const nextInput = inputs[inputs.indexOf(target) + 1];
+
+            if (nextInput) {
+                nextInput.focus();
+            } else {
+                const saveBtn = document.querySelector('#passwordModal button.success');
+                if (saveBtn) savePassword(saveBtn);
+            }
+            return;
+        }
 
         if (target && target.id === 'newCommentContent') {
             e.preventDefault();
             const submitBtn = document.querySelector('#commentFormContainer button.success');
             submitComment(submitBtn);
+	    return;
+        }
+
+	if (target.id && target.id.startsWith('editCommentText-')) {
+            e.preventDefault();
+            const commentId = parseInt(target.id.replace('editCommentText-', ''), 10);
+            const saveBtn = document.querySelector(`#comment-${commentId} button.success`);
+            if (saveBtn) saveEditedComment(commentId, saveBtn);
+            return;
         }
 
         if (target && target.id && target.id.startsWith('reply-text-')) {
@@ -136,6 +228,21 @@ document.addEventListener('keydown', function (e) {
             const commentId = parseInt(target.id.replace('reply-text-', ''), 10);
             const submitBtn = document.querySelector(`#reply-form-${commentId} button.success`);
             submitReply(commentId, submitBtn);
+	    return;
+        }
+
+	const alertModal = document.getElementById('alertModal');
+        if (alertModal && alertModal.classList.contains('open')) {
+            e.preventDefault();
+            closeAlertModal();
+            return;
+        }
+
+        const confirmModal = document.getElementById('confirmModal');
+        if (confirmModal && confirmModal.classList.contains('open')) {
+            e.preventDefault();
+            confirmYes();
+            return;
         }
     }
 });

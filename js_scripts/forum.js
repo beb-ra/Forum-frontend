@@ -1473,6 +1473,7 @@ function updateNavUI() {
     const postsView = document.getElementById('postsView');
     const usersView = document.getElementById('usersView');
     const sidebar = document.querySelector('.sidebar');
+    const searchInput = document.getElementById('globalSearchInput');
 
     if (myPostsNav) myPostsNav.classList.toggle('active', isShowingMyPosts);
     if (usersNav) usersNav.classList.toggle('active', isShowingUsers);
@@ -1480,6 +1481,12 @@ function updateNavUI() {
     if (postsView) postsView.style.display = isShowingUsers ? 'none' : 'block';
     if (usersView) usersView.style.display = isShowingUsers ? 'block' : 'none';
     if (sidebar) sidebar.style.display = isShowingUsers ? 'none' : 'block';
+
+    if (searchInput) {
+        searchInput.placeholder = isShowingUsers 
+            ? 'Поиск пользователей...' 
+            : 'Поиск постов...';
+    }
 }
 
 function goToMainPage(e) {
@@ -1859,7 +1866,7 @@ async function loadBansList(containerId) {
                     <strong>Причина:</strong> ${escapeHtml(b.banReason || '—')}<br>
                     <strong>Действует до:</strong> ${escapeHtml(expires)}
                 </div>
-                <button class="success" style="margin: 0; padding: 6px 15px; font-size: 13px;" onclick="askUnbanUserFromModal(${b.banId}, this, '${containerId}')">Разбанить</button>
+                <button class="success" style="width: 100%; margin: 0; padding: 8px 0; font-size: 13px; text-align: center;" onclick="askUnbanUserFromModal(${b.banId}, this, '${containerId}')">Разбанить</button>
             `;
             list.appendChild(li);
         });
@@ -2072,25 +2079,27 @@ function renderNotifications() {
         li.style.borderBottom = '1px solid #eee';
         li.style.cursor = 'pointer';
         li.style.background = n.isRead ? '#fff' : '#f0f8ff';
-        li.onclick = () => {
+        
+	const handleRead = () => {
             if (!n.isRead) markNotificationRead(n.id);
         };
+        li.onclick = handleRead;
 
         let senderHtml = '';
         if (n.senderId) {
             const senderName = usersCache[n.senderId] || 'Пользователь';
-            senderHtml = `<a href="?profile=${n.senderId}" class="author-link" onclick="event.stopPropagation()">${escapeHtml(senderName)}</a> `;
+            senderHtml = `<a href="?profile=${n.senderId}" class="author-link notif-inner-link">${escapeHtml(senderName)}</a> `;
         }
 
         let msgHtml = escapeHtml(n.message);
         if (n.postId) {
             msgHtml = msgHtml.replace(
                 'на ваш комментарий',
-                `на ваш <a href="?post=${n.postId}" class="notif-link" onclick="event.stopPropagation()">комментарий</a>`
+                `на ваш <a href="?post=${n.postId}" class="notif-link notif-inner-link">комментарий</a>`
             );
             msgHtml = msgHtml.replace(
                 'под вашим постом',
-                `под вашим <a href="?post=${n.postId}" class="notif-link" onclick="event.stopPropagation()">постом</a>`
+                `под вашим <a href="?post=${n.postId}" class="notif-link notif-inner-link">постом</a>`
             );
         }
 
@@ -2100,6 +2109,18 @@ function renderNotifications() {
             </div>
             <div style="font-size: 11px; color: #888; margin-top: 4px;">${formatDate(n.creationDate)}</div>
         `;
+
+        li.querySelectorAll('.notif-inner-link').forEach(link => {
+            link.addEventListener('click', async (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (!n.isRead) {
+                    await markNotificationRead(n.id);
+                }
+                window.location.href = link.getAttribute('href');
+            });
+        });
+
         list.appendChild(li);
     });
 }
@@ -2118,7 +2139,8 @@ async function markNotificationRead(id) {
     try {
         await fetch(`${API_URL}/api/notifications/${id}/read`, {
             method: 'PUT',
-            headers: { 'Authorization': 'Bearer ' + token }
+            headers: { 'Authorization': 'Bearer ' + token },
+	    keepalive: true
         });
         const n = notifications.find(x => x.id === id);
         if (n) n.isRead = true;

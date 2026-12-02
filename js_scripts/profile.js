@@ -810,6 +810,7 @@ async function saveEmail(btn) {
         });
 
         if (res.ok) {
+	    showMessage('Email успешно обновлен', false);
             closeEmailModal();
             const currentId = getCurrentUserId();
             await showProfilePage(currentId);
@@ -864,6 +865,7 @@ async function savePassword(btn) {
         });
 
         if (res.ok) {
+	    showMessage('Пароль успешно обновлен', false);
             closePasswordModal();
         } else {
             const text = await res.text();
