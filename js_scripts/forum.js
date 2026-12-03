@@ -1,7 +1,11 @@
-async function loadSubforums() {
+async function loadSubforums(search = '') {
     const token = getToken();
     try {
-        const res = await fetch(`${API_URL}/api/subforums`, {
+        const url = search.trim()
+            ? `${API_URL}/api/subforums/search?search=${encodeURIComponent(search.trim())}`
+            : `${API_URL}/api/subforums`;
+
+        const res = await fetch(url, {
             headers: token ? { 'Authorization': 'Bearer ' + token } : {}
         });
         if (!res.ok) {
@@ -9,14 +13,22 @@ async function loadSubforums() {
             return;
         }
         const data = await res.json();
-        subforums = data
+        const rawList = Array.isArray(data) ? data : (data.items || []);
+
+        const mapped = rawList
             .filter(s => !s.isDeleted)
             .map(s => ({
                 id: s.subforumId ?? s.id,
-                name: s.name ?? s.title ?? ('Подфорум ' + (s.subforumId ?? s.id))
+                name: s.name ?? s.title ?? ('Подфорум ' + (s.subforumId ?? s.id)),
+                description: s.description || ''
             }));
+
+        subforums = mapped;
+        if (!search.trim()) {
+            allSubforums = mapped;
+            renderSubforumSelect();
+        }
         renderSubforums();
-        renderSubforumSelect();
     } catch (e) {
         showMessage('Ошибка загрузки подфорумов: ' + e.message);
     }
@@ -24,24 +36,44 @@ async function loadSubforums() {
 
 function renderSubforums() {
     const ul = document.getElementById('subforumsList');
+    if (!ul) return;
     ul.innerHTML = '';
-    ul.appendChild(makeSubforumItem('Все посты', null));
+
+    const searchInput = document.getElementById('subforumSearchInput');
+    const isSearching = searchInput && searchInput.value.trim() !== '';
+
+    if (!isSearching) {
+        ul.appendChild(makeSubforumItem('Все посты', null, ''));
+    }
 
     if (subforums.length === 0) {
         const li = document.createElement('li');
         li.className = 'subforum-item';
         li.style.color = '#999';
-        li.textContent = 'Подфорумов нет';
+        li.textContent = isSearching ? 'Ничего не найдено' : 'Подфорумов нет';
         ul.appendChild(li);
         return;
     }
 
-    subforums.forEach(s => ul.appendChild(makeSubforumItem(s.name, s.id)));
+    subforums.forEach(s => ul.appendChild(makeSubforumItem(s.name, s.id, s.description)));
 }
 
-function makeSubforumItem(name, id) {
+function makeSubforumItem(name, id, description = '') {
     const li = document.createElement('li');
     li.className = 'subforum-item' + (id === currentSubforumId ? ' active' : '');
+
+    if (id !== null) {
+        const infoBtn = document.createElement('button');
+        infoBtn.type = 'button';
+        infoBtn.className = 'subforum-info-btn';
+        infoBtn.title = 'Информация о подфоруме';
+        infoBtn.textContent = 'ⓘ';
+        infoBtn.onclick = (e) => {
+            e.stopPropagation();
+            openSubforumInfoModal(id, name, description);
+        };
+        li.appendChild(infoBtn);
+    }
 
     const nameSpan = document.createElement('span');
     nameSpan.className = 'subforum-name';
@@ -70,12 +102,147 @@ function makeSubforumItem(name, id) {
     return li;
 }
 
+function openSubforumInfoModal(id, name, description, startInEdit = false) {
+    editingSubforumId = id;
+    const list = allSubforums.length ? allSubforums : subforums;
+    const fresh = list.find(s => s.id === id);
+    const actualName = fresh ? fresh.name : name;
+    const actualDesc = fresh ? fresh.description : description;
+
+    document.getElementById('subforumInfoTitle').textContent = actualName;
+    document.getElementById('subforumInfoDescription').textContent =
+        actualDesc && actualDesc.trim() ? actualDesc : 'Описание отсутствует.';
+
+    document.getElementById('editSubforumNameInput').value = actualName;
+    document.getElementById('editSubforumDescInput').value = actualDesc || '';
+
+    const canEdit = typeof canModerateSubforum === 'function' && canModerateSubforum(id);
+    const editBtn = document.getElementById('subforumEditOpenBtn');
+    if (editBtn) editBtn.style.display = canEdit ? 'inline-block' : 'none';
+
+    const canDelete = typeof isGlobalAdmin === 'function' && isGlobalAdmin();
+    const delBtn = document.getElementById('subforumDeleteOpenBtn');
+    if (delBtn) delBtn.style.display = canDelete ? 'inline-block' : 'none';
+
+    const actionsBlock = document.getElementById('subforumInfoActions');
+if (actionsBlock) actionsBlock.style.display = (canEdit || canDelete) ? 'flex' : 'none';
+
+    if (startInEdit && canEdit) {
+        startEditSubforumInModal();
+    } else {
+        cancelEditSubforumInModal();
+    }
+
+    document.getElementById('subforumInfoModal').classList.add('open');
+}
+
+function deleteSubforumFromInfoModal() {
+    if (editingSubforumId == null) return;
+    const id = editingSubforumId;
+    const list = allSubforums.length ? allSubforums : subforums;
+    const current = list.find(s => s.id === id);
+    const name = current ? current.name : document.getElementById('subforumInfoTitle').textContent;
+
+    closeSubforumInfoModal();
+    askDeleteSubforum(id, name);
+}
+
+function startEditSubforumInModal() {
+    document.getElementById('subforumInfoTitle').textContent = 'Редактирование подфорума';
+    document.getElementById('subforumInfoViewMode').style.display = 'none';
+    document.getElementById('subforumInfoEditMode').style.display = 'block';
+    attachCharCounter(document.getElementById('editSubforumDescInput'), 10000);
+    document.getElementById('editSubforumNameInput').focus();
+}
+
+function cancelEditSubforumInModal() {
+    const list = allSubforums.length ? allSubforums : subforums;
+    const current = list.find(s => s.id === editingSubforumId);
+    if (current) {
+        document.getElementById('subforumInfoTitle').textContent = current.name;
+    }
+    document.getElementById('subforumInfoEditMode').style.display = 'none';
+    document.getElementById('subforumInfoViewMode').style.display = 'block';
+}
+
+function closeSubforumInfoModal() {
+    document.getElementById('subforumInfoModal').classList.remove('open');
+    editingSubforumId = null;
+}
+
+async function saveSubforumChanges(btn) {
+    return withBtnLock(btn, async () => {
+        const token = getToken();
+        if (!token || editingSubforumId == null) return;
+
+        const name = document.getElementById('editSubforumNameInput').value.trim();
+        const rawDesc = document.getElementById('editSubforumDescInput').value;
+        const description = rawDesc.trim() ? rawDesc : null;
+
+        if (!name) {
+            showMessage('Введите название подфорума');
+            return;
+        }
+        if (name.length > 50) {
+            showMessage('Название подфорума слишком длинное (максимум 50 символов)');
+            return;
+        }
+        if (rawDesc.length > 10000) {
+            showMessage('Описание подфорума слишком длинное (максимум 10000 символов)');
+            return;
+        }
+
+        try {
+            const res = await fetch(`${API_URL}/api/subforums/${editingSubforumId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + token
+                },
+                body: JSON.stringify({ name, description })
+            });
+
+            if (!res.ok) {
+                showMessage(await parseApiError(res, 'Не удалось обновить подфорум'));
+                return;
+            }
+
+            const searchVal = document.getElementById('subforumSearchInput')?.value || '';
+            await loadSubforums('');
+            if (searchVal.trim()) await loadSubforums(searchVal);
+
+            if (document.getElementById('adminTabSubforums')?.style.display === 'block') {
+                await loadAdminSubforums();
+            }
+            if (document.getElementById('modTabSubforums')?.style.display === 'block') {
+                await loadModeratorSubforums();
+            }
+
+            document.getElementById('subforumInfoTitle').textContent = name;
+            document.getElementById('subforumInfoDescription').textContent =
+                description || 'Описание отсутствует.';
+            cancelEditSubforumInModal();
+            showMessage('Подфорум обновлен', false);
+        } catch (e) {
+            showMessage('Ошибка: ' + e.message);
+        }
+    });
+}
+
+function subforumName(id) {
+    const list = allSubforums.length ? allSubforums : subforums;
+    const s = list.find(x => x.id === id);
+    return s ? s.name : ('Подфорум ' + id);
+}
+
 function renderSubforumSelect() {
     const sel = document.getElementById('postSubforumId');
     if (!sel) return;
     sel.innerHTML = '';
 
-    if (subforums.length === 0) {
+    const list = allSubforums.length ? allSubforums : subforums;
+
+    if (list.length === 0) {
         const o = document.createElement('option');
         o.value = '';
         o.textContent = '— нет подфорумов —';
@@ -83,7 +250,7 @@ function renderSubforumSelect() {
         return;
     }
 
-    subforums.forEach(s => {
+    list.forEach(s => {
         const o = document.createElement('option');
         o.value = s.id;
         o.textContent = s.name;
@@ -95,11 +262,6 @@ function renderSubforumSelect() {
     }
 }
 
-function subforumName(id) {
-    const s = subforums.find(x => x.id === id);
-    return s ? s.name : ('Подфорум ' + id);
-}
-
 async function createSubforum(btn) {
     return withBtnLock(btn, async () => {
         const token = getToken();
@@ -107,13 +269,19 @@ async function createSubforum(btn) {
         if (!isGlobalAdmin()) { showMessage('Только администратор может создавать подфорумы'); return; }
 
         const nameEl = document.getElementById('newSubforumName');
+        const descEl = document.getElementById('newSubforumDescription');
         const name = nameEl.value.trim();
+        const description = descEl ? descEl.value.trim() : '';
 
         if (!name) { showMessage('Введите название подфорума'); return; }
 
 	if (name.length > 50) {
         	showMessage('Название подфорума слишком длинное (максимум 50 символов)');
         	return;
+        }
+	if (description.length > 10000) {
+            showMessage('Описание подфорума слишком длинное (максимум 10000 символов)');
+            return;
         }
 
         try {
@@ -123,7 +291,7 @@ async function createSubforum(btn) {
                     'Content-Type': 'application/json',
                     'Authorization': 'Bearer ' + token
                 },
-                body: JSON.stringify({ name: name, description: null })
+                body: JSON.stringify({ name: name, description: description || null })
             });
 
             if (!res.ok) {
@@ -132,6 +300,8 @@ async function createSubforum(btn) {
             }
 
             nameEl.value = '';
+	    if (descEl) descEl.value = '';
+	    showMessage('Подфорум успешно создан', false);
             await loadSubforums();
             await loadAdminSubforums();
         } catch (e) {
@@ -493,7 +663,7 @@ async function createPost(btn) {
         const title = document.getElementById('postTitle').value;
         const content = document.getElementById('postContent').value;
 
-        if (!subforums.length || !sel.value) {
+        if (!allSubforums.length && !subforums.length || !sel.value) {
             showMessage('Нет доступных подфорумов');
             return;
         }
@@ -1416,7 +1586,71 @@ async function loadAdminSubforums() {
             const li = document.createElement('li');
             const subName = s.name || s.title || ('Подфорум ' + s.subforumId);
             const subId = s.subforumId ?? s.id;
-            li.innerHTML = `<span>${escapeHtml(subName)}</span> <button class="tag-del-btn" title="Удалить подфорум" onclick="askDeleteSubforum(${subId}, '${escapeHtml(subName)}')">×</button>`;
+            const subDesc = s.description || '';
+
+            const titleSpan = document.createElement('span');
+            titleSpan.textContent = subName;
+
+            const actionsDiv = document.createElement('div');
+            actionsDiv.style.display = 'flex';
+            actionsDiv.style.gap = '6px';
+            actionsDiv.style.alignItems = 'center';
+
+            const editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.className = 'small-btn';
+            editBtn.textContent = 'Изменить';
+            editBtn.onclick = () => openSubforumInfoModal(subId, subName, subDesc, true);
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'tag-del-btn';
+            delBtn.title = 'Удалить подфорум';
+            delBtn.textContent = '×';
+            delBtn.onclick = () => askDeleteSubforum(subId, subName);
+
+            actionsDiv.appendChild(editBtn);
+            actionsDiv.appendChild(delBtn);
+            li.appendChild(titleSpan);
+            li.appendChild(actionsDiv);
+            list.appendChild(li);
+        });
+    } catch (e) {
+        list.innerHTML = `<li style="color:#dc3545;">Ошибка: ${e.message}</li>`;
+    }
+}
+
+async function loadModeratorSubforums() {
+    const list = document.getElementById('modSubforumsList');
+    if (!list) return;
+    list.innerHTML = 'Загрузка...';
+    try {
+        const res = await fetch(`${API_URL}/api/subforums`);
+        const data = await res.json();
+        const modSubforums = data.filter(s => !s.isDeleted && canModerateSubforum(s.subforumId ?? s.id));
+
+        if (modSubforums.length === 0) {
+            list.innerHTML = 'Нет доступных подфорумов';
+            return;
+        }
+        list.innerHTML = '';
+        modSubforums.forEach(s => {
+            const li = document.createElement('li');
+            const subName = s.name || s.title || ('Подфорум ' + s.subforumId);
+            const subId = s.subforumId ?? s.id;
+            const subDesc = s.description || '';
+
+            const titleSpan = document.createElement('span');
+            titleSpan.textContent = subName;
+
+            const editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.className = 'small-btn';
+            editBtn.textContent = 'Изменить';
+            editBtn.onclick = () => openSubforumInfoModal(subId, subName, subDesc, true);
+
+            li.appendChild(titleSpan);
+            li.appendChild(editBtn);
             list.appendChild(li);
         });
     } catch (e) {
@@ -1515,6 +1749,7 @@ function goToMainPage(e) {
     currentSubforumId = null;
     currentTagId = null;
     currentPostsPage = 1;
+    clearGlobalSearch();
     updateNavUI();
     hideAllSections();
     document.getElementById('appSection').className = 'section';
@@ -1536,6 +1771,7 @@ function goToMyPosts(e) {
     currentSubforumId = null;
     currentTagId = null;
     currentPostsPage = 1;
+    clearGlobalSearch();
     updateNavUI();
     hideAllSections();
     document.getElementById('appSection').className = 'section';
@@ -1553,6 +1789,7 @@ function goToUsers(e) {
     currentSubforumId = null;
     currentTagId = null;
     currentUsersPage = 1;
+    clearGlobalSearch();
     updateNavUI();
     hideAllSections();
     document.getElementById('appSection').className = 'section';
@@ -1668,6 +1905,10 @@ function switchModTab(tab) {
         document.querySelector('#moderatorToolsModal .admin-tabs button:nth-child(2)').classList.add('active');
         document.getElementById('modTabDeleted').style.display = 'block';
         loadDeletedModeration('modDeletedList');
+    } else if (tab === 'subforums') {
+        document.querySelector('#moderatorToolsModal .admin-tabs button:nth-child(5)').classList.add('active');
+        document.getElementById('modTabSubforums').style.display = 'block';
+        loadModeratorSubforums();
     }
 }
 
@@ -2285,4 +2526,10 @@ function changeUsersPage(delta) {
     currentUsersPage += delta;
     loadUsersList();
     window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function clearGlobalSearch() {
+    currentSearchQuery = '';
+    const input = document.getElementById('globalSearchInput');
+    if (input) input.value = '';
 }

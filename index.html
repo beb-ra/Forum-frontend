@@ -82,10 +82,15 @@
 	</div>
 
         <div class="layout">
-            <aside class="sidebar">
-                <h2>Подфорумы</h2>
-                <ul id="subforumsList"></ul>
-            </aside>
+    		<aside class="sidebar">
+        		<div class="sidebar-header">
+            			<h2>Подфорумы</h2>
+            			<input type="text" id="subforumSearchInput" class="sidebar-search-input" placeholder="Поиск...">
+        		</div>
+        		<div class="sidebar-list-wrap">
+            			<ul id="subforumsList"></ul>
+        		</div>
+    		</aside>
 
 	<main class="content">
     		<div id="postsView">
@@ -96,8 +101,7 @@
                 			<button class="btn-gray-icon" onclick="loadPosts()" title="Обновить список">↻</button>
             			</div>
         		</div>
-        		<div id="postsList"></div>
-        		<div id="pagination" class="pagination"></div>
+			<div id="postsList"></div>
     		</div>
 		<div id="usersView" style="display: none;">
     			<div class="posts-header">
@@ -105,7 +109,6 @@
     			</div>
     		<div id="usersList"></div>
 		</div>
-    	<div id="postsList"></div>
     	<div id="pagination" class="pagination"></div>
 	</main>
     </div>
@@ -124,7 +127,7 @@
     		<div id="commentImagePreview" class="images-preview"></div>
     
     		<div class="action-row">
-        		<button type="button" id="commentAttachBtn" class="attach-btn" onclick="document.getElementById('commentImageInput').click()">📎			</button>
+        		<button id="commentAttachBtn" class="attach-btn" onclick="document.getElementById('commentImageInput').click()">📎			</button>
         		<input type="file" id="commentImageInput" accept="image/*" style="display: none;" onchange="handleCommentImageUpload(event)">
         		<button onclick="submitComment(this)">Отправить</button>
     		</div>
@@ -155,7 +158,6 @@
 
             <label for="subforumName">Название:</label>
             <input id="subforumName" type="text" placeholder="Введите название подфорума">
-
             <label for="subforumDesc">Описание (необязательно):</label>
             <textarea id="subforumDesc" rows="3" placeholder="Краткое описание подфорума"></textarea>
 
@@ -340,10 +342,11 @@
 
 	<!-- Содержимое вкладки подфорумы -->
         <div id="adminTabSubforums" class="admin-tab-content" style="display: none;">
-            <div class="action-row" style="margin-bottom: 15px;">
+            <div class="action-row">
                 <input id="newSubforumName" type="text" placeholder="Название нового подфорума">
                 <button class="success" onclick="createSubforum(this)">Создать</button>
             </div>
+	    <textarea id="newSubforumDescription" rows="3" placeholder="Описание подфорума (необязательно)"></textarea>
             <ul id="adminSubforumsList" class="admin-list">
                 <li style="color:#888; font-style:italic;">Загрузка...</li>
             </ul>
@@ -379,7 +382,7 @@
         <label>Аватарка:</label>
         <div style="display: flex; gap: 15px; align-items: center; margin-bottom: 10px;">
             <img id="editAvatarPreview" src="" style="width: 60px; height: 60px; border-radius: 50%; object-fit: cover; border: 1px solid #ccc;">
-            <button type="button" class="attach-btn" onclick="document.getElementById('avatarInput').click()">📎</button>
+            <button class="attach-btn" onclick="document.getElementById('avatarInput').click()">📎</button>
             <input type="file" id="avatarInput" accept="image/*" style="display: none;" onchange="handleAvatarUpload(event)">
         </div>
 
@@ -412,7 +415,7 @@
         <div id="postImagesPreview" class="images-preview"></div>
 
         <div class="action-row">
-            <button type="button" id="postAttachBtn" class="attach-btn" onclick="document.getElementById('postImagesInput').click()">📎</button>
+            <button id="postAttachBtn" class="attach-btn" onclick="document.getElementById('postImagesInput').click()">📎</button>
             <input type="file" id="postImagesInput" multiple accept="image/*" style="display: none;" onchange="handlePostImageUpload(event)">
             <span id="postImageError" class="error-text"></span>
         </div>
@@ -436,6 +439,7 @@
 	    <button class="admin-tab" onclick="switchModTab('deleted')">Удаленные</button>
             <button class="admin-tab" onclick="switchModTab('users')">Пользователи</button>
 	    <button class="admin-tab" onclick="switchModTab('bans')">Баны</button>
+	    <button class="admin-tab" onclick="switchModTab('subforums')">Подфорумы</button>
         </div>
 
         <div id="modTabUsers" class="admin-tab-content">
@@ -457,10 +461,42 @@
             </ul>
         </div>
 
+	<div id="modTabSubforums" class="admin-tab-content" style="display: none;">
+    		<ul id="modSubforumsList" class="admin-list"></ul>
+	</div>
+
 	<div id="modTabDeleted" class="admin-tab-content" style="display: none;">
             <ul id="modDeletedList" class="admin-list">
                 <li style="color:#888; font-style:italic;">Загрузка...</li>
             </ul>
+        </div>
+    </div>
+</div>
+
+<div id="subforumInfoModal" class="modal-overlay" onclick="if (event.target === this) closeSubforumInfoModal()">
+    <div class="modal">
+        <div class="modal-header">
+            <h2 id="subforumInfoTitle">Подфорум</h2>
+            <button class="close-cross-btn" onclick="closeSubforumInfoModal()">×</button>
+        </div>
+
+        <div id="subforumInfoViewMode">
+            <p id="subforumInfoDescription" style="white-space: pre-wrap; word-break: break-word;"></p>
+            <div class="modal-actions">
+                <button id="subforumEditOpenBtn" class="small-btn" style="display: none; min-width: auto; margin: 0;" onclick="startEditSubforumInModal()">Изменить</button>
+                <button id="subforumDeleteOpenBtn" class="danger" style="display: none; min-width: auto; margin: 0; padding: 5px 12px; font-size: 12px;" onclick="deleteSubforumFromInfoModal()">Удалить подфорум</button>
+            </div>
+        </div>
+
+        <div id="subforumInfoEditMode" style="display: none;">
+            <label for="editSubforumNameInput">Название:</label>
+            <input type="text" id="editSubforumNameInput">
+            <label for="editSubforumDescInput">Описание:</label>
+            <textarea id="editSubforumDescInput" rows="4"></textarea>
+            <div class="modal-actions">
+                <button class="success" onclick="saveSubforumChanges(this)">Сохранить</button>
+                <button class="logout" onclick="cancelEditSubforumInModal()">Отмена</button>
+            </div>
         </div>
     </div>
 </div>

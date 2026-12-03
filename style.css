@@ -3,6 +3,7 @@
     --primary-hover: #2d5bbd;
     --primary-soft: #eef4ff;
     --primary-border: #c7d9fc;
+    --sidebar-background: #f6faff;
     --bg-page: #f4f6f9;
     --bg-card: #ffffff;
     --bg-subtle: #f8fafc;
@@ -465,27 +466,113 @@ button.success:hover {
 }
 
 .sidebar {
-    width: 240px;
+    width: 290px;
     flex-shrink: 0;
-    border: 1px solid var(--border-color);
+    border: 1px solid var(--primary-soft);
     border-radius: var(--radius-md);
     padding: 14px;
-    background: var(--bg-subtle);
+    background: var(--sidebar-background);
+    display: flex;
+    flex-direction: column;
 }
 
 .sidebar h2 {
-    font-size: 15px;
-    margin: 0 0 10px 0;
-    padding-bottom: 8px;
+    margin: 0;
+    padding: 0;
+    border: none;
+    font-size: 14px;
     color: var(--text-secondary);
     text-transform: uppercase;
     letter-spacing: 0.4px;
+    flex-shrink: 0;
+}
+
+.sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--primary-border);
+    flex-shrink: 0;
+}
+
+.sidebar-header h2 {
+    margin: 0;
+    padding: 0;
+    border: none;
+    font-size: 14px;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    flex-shrink: 0;
+}
+
+.sidebar-search-input {
+    width: 100%;
+    min-width: 0;
+    padding: 4px 10px;
+    margin: 0;
+    font-size: 13px;
+    border-radius: 999px;
 }
 
 #subforumsList {
     list-style: none;
     margin: 0;
-    padding: 0;
+    padding: 0 4px 0 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+}
+
+#subforumsList::-webkit-scrollbar {
+    width: 5px;
+}
+
+#subforumsList::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+#subforumsList::-webkit-scrollbar-thumb {
+    background-color: #cbd5e1;
+    border-radius: 999px;
+}
+
+#subforumsList::-webkit-scrollbar-thumb:hover {
+    background-color: #94a3b8;
+}
+
+.subforum-info-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 15px;
+    line-height: 1;
+    padding: 2px 4px;
+    margin: 0;
+    border-radius: 50%;
+    cursor: pointer;
+    flex-shrink: 0;
+    opacity: 0.75;
+    transition: opacity 0.15s, background-color 0.15s;
+}
+
+.subforum-info-btn:hover {
+    opacity: 1;
+    color: var(--primary);
+    background: rgba(59, 111, 216, 0.12);
+}
+
+.subforum-item.active .subforum-info-btn {
+    color: #fff;
+    opacity: 0.65;
+}
+
+.subforum-item.active .subforum-info-btn:hover {
+    opacity: 1;
+    background: rgba(255, 255, 255, 0.2);
 }
 
 .subforum-item {
@@ -504,7 +591,7 @@ button.success:hover {
 }
 
 .subforum-item:hover {
-    background: #e2e8f0;
+    background: #dbeafe;
     color: var(--text-main);
 }
 
@@ -1109,6 +1196,10 @@ button.pin-btn.active {
     max-width: 740px;
 }
 
+#subforumInfoModal {
+   z-index: 40;
+}
+
 .modal h2 {
     margin: 0 0 16px 0;
     border-bottom: 1px solid var(--border-color);
@@ -1416,11 +1507,28 @@ button.pin-btn.active {
     margin-top: 10px;
 }
 
+.post-images-container img,
+.post-content img,
+.comment-body img,
+.admin-list img,
+img {
+    max-width: 100%;
+    height: auto;
+    box-sizing: border-box;
+}
+
+.post-images-container img {
+    max-height: 340px;
+    object-fit: contain;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+}
+
 .action-row {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin: 10px 0;
+    margin-bottom: 4px;
 }
 
 .action-row button {
@@ -1481,7 +1589,7 @@ button.pin-btn.active {
 }
 
 #confirmModal {
-    z-index: 2000;
+    z-index: 100;
 }
 
 #loadingSection {
@@ -1567,6 +1675,17 @@ button.pin-btn.active {
 
     .sidebar {
         width: 100%;
+	min-height: auto;
+    }
+
+    .sidebar-list-wrap {
+        position: static;
+        min-height: auto;
+    }
+
+    #subforumsList {
+        position: static;
+        max-height: 260px;
     }
 
     .profile-header {
@@ -1588,6 +1707,11 @@ button.pin-btn.active {
 
     .modal .modal-actions button {
         width: 100%;
+    }
+
+    .footer-content {
+        flex-direction: column;
+        align-items: flex-start;
     }
 }
 
@@ -1625,6 +1749,9 @@ button.pin-btn.active {
 
 .post h3,
 .post p,
+.post-header,
+.post-title-link,
+.post-content,
 .comment,
 .comment div,
 #postDetailContent h2,

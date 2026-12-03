@@ -35,6 +35,7 @@ let usersList = [];
 let currentUsersPage = 1;
 let totalUsersPages = 1;
 const usersPerPage = 10;
+let allSubforums = [];
 
 function ensureAlertModal() {
     let overlay = document.getElementById('alertModal');
