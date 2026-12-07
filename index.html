@@ -51,20 +51,28 @@
     <!-- Логин -->
     <div id="loginSection" class="section hidden">
         <h2>Вход</h2>
-        <input id="loginEmail" type="email" placeholder="Email">
-        <input id="loginPassword" type="password" placeholder="Пароль">
-        <button onclick="login(this)">Войти</button>
-        <button class="logout" onclick="showRegister()">Регистрация</button>
+	<form id="loginForm" onsubmit="event.preventDefault(); login(this.querySelector('button[type=submit]'))">
+        	<input id="loginEmail" type="email" placeholder="Email" maxlength="255" autocomplete="email" required>
+        	<input id="loginPassword" type="password" placeholder="Пароль" maxlength="100" autocomplete="current-password" required>
+		<div class="form-actions">
+        		<button type="submit">Войти</button>
+        		<button type="button" class="logout" onclick="showRegister()">Регистрация</button>
+		</div>
+    	</form>
     </div>
 
     <!-- Регистрация -->
     <div id="registerSection" class="section hidden">
         <h2>Регистрация</h2>
-        <input id="regUsername" type="text" placeholder="Username">
-        <input id="regEmail" type="email" placeholder="Email">
-        <input id="regPassword" type="password" placeholder="Пароль">
-        <button onclick="register(this)">Зарегистрироваться</button>
-        <button class="logout" onclick="showLogin()">Назад к входу</button>
+	<form id="registerForm" onsubmit="event.preventDefault(); register(this.querySelector('button[type=submit]'))">
+        	<input id="regUsername" type="text" placeholder="Имя пользователя" maxlength="50" autocomplete="username" required>
+        	<input id="regEmail" type="email" placeholder="Email" maxlength="255" autocomplete="email" required>
+        	<input id="regPassword" type="password" placeholder="Пароль" maxlength="100" autocomplete="new-password" required>
+		<div class="form-actions">
+        		<button type="submit">Зарегистрироваться</button>
+        		<button type="button" class="logout" onclick="showLogin()">Назад к входу</button>
+		</div>
+    	</form>
     </div>
 
     <!-- Форум -->
@@ -272,34 +280,35 @@
     <div id="emailModal" class="modal-overlay" onclick="if(event.target===this) closeEmailModal()">
         <div class="modal">
             <h2>Изменить Email</h2>
-            
-            <label for="newEmailInput">Новый Email:</label>
-            <input id="newEmailInput" type="email" placeholder="Введите новый email">
+            <form id="emailForm" onsubmit="event.preventDefault(); saveEmail(this.querySelector('button[type=submit]'))">
+            	<label for="newEmailInput">Новый Email:</label>
+            	<input id="newEmailInput" type="email" placeholder="Введите новый email" maxlength="255" autocomplete="email" required>
 
-            <label for="emailPasswordInput">Пароль для подтверждения:</label>
-            <input id="emailPasswordInput" type="password" placeholder="Введите пароль">
+            	<label for="emailPasswordInput">Пароль для подтверждения:</label>
+            	<input id="emailPasswordInput" type="password" placeholder="Введите пароль" maxlength="100" autocomplete="current-password" required>
 
-            <div class="modal-actions">
-                <button class="success" onclick="saveEmail(this)">Сохранить</button>
-                <button class="logout" onclick="closeEmailModal()">Отмена</button>
-            </div>
+            	<div class="modal-actions">
+                	<button type="submit" class="success">Сохранить</button>
+                	<button type="button" class="logout" onclick="closeEmailModal()">Отмена</button>
+            	</div>
+	    </form>
         </div>
     </div>
 
-    <!-- Модальное окно смена Пароля -->
+    <!-- Модальное окно смена пароля -->
     <div id="passwordModal" class="modal-overlay" onclick="if(event.target===this) closePasswordModal()">
         <div class="modal">
             <h2>Изменить Пароль</h2>
-            
+            <form id="passwordForm" onsubmit="event.preventDefault(); savePassword(this.querySelector('button[type=submit]'))">
             <label for="currentPasswordInput">Текущий пароль:</label>
-            <input id="currentPasswordInput" type="password" placeholder="Введите текущий пароль">
+            <input id="currentPasswordInput" type="password" placeholder="Введите текущий пароль" maxlength="100" autocomplete="current-password" required>
 
             <label for="newPasswordInput">Новый пароль:</label>
-            <input id="newPasswordInput" type="password" placeholder="Введите новый пароль">
+            <input id="newPasswordInput" type="password" placeholder="Введите новый пароль" maxlength="100" autocomplete="new-password" required>
 
             <div class="modal-actions">
-                <button class="success" onclick="savePassword(this)">Сохранить</button>
-                <button class="logout" onclick="closePasswordModal()">Отмена</button>
+                <button type="submit" class="success">Сохранить</button>
+                <button type="button" class="logout" onclick="closePasswordModal()">Отмена</button>
             </div>
         </div>
     </div>

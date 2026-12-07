@@ -460,18 +460,29 @@ button.success:hover {
 }
 
 .layout {
-    display: flex;
+    display: grid;
+    grid-template-columns: 290px minmax(0, 1fr);
     gap: 24px;
-    align-items: flex-start;
+    align-items: stretch;
 }
 
 .sidebar {
-    width: 290px;
-    flex-shrink: 0;
+    position: relative;
+    width: 100%;
+    min-height: 225px;
     border: 1px solid var(--primary-soft);
     border-radius: var(--radius-md);
     padding: 14px;
     background: var(--sidebar-background);
+    overflow: hidden;
+}
+
+.sidebar-list-wrap {
+    position: absolute;
+    top: 56px;
+    left: 14px;
+    right: 14px;
+    bottom: 14px;
     display: flex;
     flex-direction: column;
 }
@@ -522,6 +533,7 @@ button.success:hover {
     list-style: none;
     margin: 0;
     padding: 0 4px 0 0;
+    height: 100%;
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: #cbd5e1 transparent;
@@ -1670,22 +1682,21 @@ img {
     }
 
     .layout {
-        flex-direction: column;
+        grid-template-columns: 1fr;
     }
 
     .sidebar {
-        width: 100%;
+        position: static;
 	min-height: auto;
     }
 
     .sidebar-list-wrap {
         position: static;
-        min-height: auto;
     }
 
     #subforumsList {
-        position: static;
         max-height: 260px;
+	height: auto;
     }
 
     .profile-header {

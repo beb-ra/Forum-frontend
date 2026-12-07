@@ -141,58 +141,13 @@ document.addEventListener('keydown', function (e) {
         const target = e.target;
 	if (!target) return;
 
-	if (target.closest('#loginSection') && target.tagName === 'INPUT') {
-            e.preventDefault();
-            const inputs = [...document.querySelectorAll('#loginSection input')];
+	const authForm = target.closest('#loginForm, #registerForm, #emailForm, #passwordForm');
+        if (authForm && target.tagName === 'INPUT') {
+            const inputs = [...authForm.querySelectorAll('input')];
             const nextInput = inputs[inputs.indexOf(target) + 1];
-
             if (nextInput) {
+                e.preventDefault();
                 nextInput.focus();
-            } else {
-                const loginBtn = document.querySelector('#loginSection button');
-                if (loginBtn) login(loginBtn);
-            }
-            return;
-        }
-
-        if (target.closest('#registerSection') && target.tagName === 'INPUT') {
-            e.preventDefault();
-            const inputs = [...document.querySelectorAll('#registerSection input')];
-            const nextInput = inputs[inputs.indexOf(target) + 1];
-
-            if (nextInput) {
-                nextInput.focus();
-            } else {
-                const regBtn = document.querySelector('#registerSection button');
-                if (regBtn) register(regBtn);
-            }
-            return;
-        }
-
-	if (target.closest('#emailModal') && target.tagName === 'INPUT') {
-            e.preventDefault();
-            const inputs = [...document.querySelectorAll('#emailModal input')];
-            const nextInput = inputs[inputs.indexOf(target) + 1];
-
-            if (nextInput) {
-                nextInput.focus();
-            } else {
-                const saveBtn = document.querySelector('#emailModal button.success');
-                if (saveBtn) saveEmail(saveBtn);
-            }
-            return;
-        }
-
-        if (target.closest('#passwordModal') && target.tagName === 'INPUT') {
-            e.preventDefault();
-            const inputs = [...document.querySelectorAll('#passwordModal input')];
-            const nextInput = inputs[inputs.indexOf(target) + 1];
-
-            if (nextInput) {
-                nextInput.focus();
-            } else {
-                const saveBtn = document.querySelector('#passwordModal button.success');
-                if (saveBtn) savePassword(saveBtn);
             }
             return;
         }
@@ -254,28 +209,6 @@ document.addEventListener('keydown', function (e) {
 
 attachCharCounter(document.getElementById('newCommentContent'), 1000);
 attachCharCounter(document.getElementById('newSubforumDescription'), 10000);
-
-(function initSidebarSync() {
-    const contentEl = document.querySelector('.content');
-    const subforumsListEl = document.getElementById('subforumsList');
-    const sidebarEl = document.querySelector('.sidebar');
-    if (!contentEl || !subforumsListEl || !sidebarEl) return;
-
-    const updateHeight = () => {
-        if (window.innerWidth <= 768) {
-            subforumsListEl.style.maxHeight = '260px';
-            return;
-        }
-	// Вычитание высоты шапки сайдбара и внутренних отступов
-        const availableHeight = contentEl.offsetHeight - 75;
-        subforumsListEl.style.maxHeight = Math.max(150, availableHeight) + 'px';
-    };
-
-    const observer = new ResizeObserver(updateHeight);
-    observer.observe(contentEl);
-    window.addEventListener('resize', updateHeight);
-    updateHeight();
-})();
 
 const subforumSearchInput = document.getElementById('subforumSearchInput');
 if (subforumSearchInput) {
