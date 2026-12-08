@@ -1204,7 +1204,10 @@ function startEditComment(commentId) {
             <button class="logout" onclick="loadComments(currentPostId, currentCommentsCanModerate, false)">Отмена</button>
         </div>
     `;
-    document.getElementById('editCommentText-' + commentId).value = c.content || '';
+    const textarea = document.getElementById('editCommentText-' + commentId);
+    textarea.value = c.content || '';
+    attachCharCounter(textarea, 1000);
+
     const btn = document.getElementById('editCommentAttachBtn-' + commentId);
     if (btn) btn.style.display = currentCommentImage ? 'none' : 'inline-block';
 }
