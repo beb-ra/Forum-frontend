@@ -204,7 +204,13 @@ document.addEventListener('keydown', function (e) {
          if (descInput) descInput.focus();
          return;
      }
+    if (target.id === 'newTagName') {
+    	e.preventDefault();
+    	const createBtn = target.parentElement?.querySelector('button');
+    	createTag(createBtn);
+    	return;
     }
+  }
 });
 
 attachCharCounter(document.getElementById('newCommentContent'), 1000);
