@@ -488,7 +488,9 @@ function openBanModal(profileId, username) {
     currentBanProfileId = profileId;
 
     document.getElementById('banUserName').textContent = username || ('ID ' + profileId);
-    document.getElementById('banReason').value = '';
+    const reasonEl = document.getElementById('banReason');
+    reasonEl.value = '';
+    attachCharCounter(reasonEl, 2000);
     document.getElementById('banDuration').value = '';
     document.getElementById('banDeleteAccount').checked = false;
     document.getElementById('banDeleteContent').checked = false;
@@ -906,7 +908,9 @@ function getAvatarUrl(user) {
 function openProfileEditModal(user) {
     tempAvatarUrl = user.imageUrl || null;
 
-    document.getElementById('editUsernameInput').value = user.username || '';
+    const usernameEl = document.getElementById('editUsernameInput');
+    usernameEl.value = user.username || '';
+    attachCharCounter(usernameEl, 50);
     document.getElementById('editAvatarPreview').src = getAvatarUrl(user);
 
     const descEl = document.getElementById('editDescriptionInput');

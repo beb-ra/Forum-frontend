@@ -151,6 +151,7 @@ function startEditSubforumInModal() {
     document.getElementById('subforumInfoTitle').textContent = 'Редактирование подфорума';
     document.getElementById('subforumInfoViewMode').style.display = 'none';
     document.getElementById('subforumInfoEditMode').style.display = 'block';
+    attachCharCounter(document.getElementById('editSubforumNameInput'), 50);
     attachCharCounter(document.getElementById('editSubforumDescInput'), 10000);
     document.getElementById('editSubforumNameInput').focus();
 }
@@ -301,6 +302,8 @@ async function createSubforum(btn) {
 
             nameEl.value = '';
 	    if (descEl) descEl.value = '';
+	    attachCharCounter(nameEl, 50);
+	    if (descEl) attachCharCounter(descEl, 10000);
 	    showMessage('Подфорум успешно создан', false);
             await loadSubforums();
             await loadAdminSubforums();
@@ -1318,6 +1321,7 @@ async function submitComment(btn) {
                 return;
             }
             contentEl.value = '';
+	    attachCharCounter(contentEl, 1000);
             currentCommentImage = null;
             const cPreview = document.getElementById('commentImagePreview');
             if (cPreview) cPreview.innerHTML = '';
@@ -1692,6 +1696,7 @@ async function createTag(btn) {
                 return;
             }
             input.value = '';
+	    attachCharCounter(input, 20);
             await loadTags();
             loadAdminTags();
         } catch (e) {
