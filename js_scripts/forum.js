@@ -829,8 +829,14 @@ function startEditPost() {
             <button class="logout" onclick="showPostDetail(currentPostId)">Отмена</button>
         </div>
     `;
-    document.getElementById('editPostTitle').value = p.title;
-    document.getElementById('editPostContent').value = p.content;
+    const titleInput = document.getElementById('editPostTitle');
+    const contentInput = document.getElementById('editPostContent');
+    titleInput.value = p.title;
+    contentInput.value = p.content;
+
+    attachCharCounter(titleInput, 255);
+    attachCharCounter(contentInput, 10000);
+
     renderEditPostImagesPreview();
     updateAttachButtons();
 }
@@ -1836,6 +1842,8 @@ function openCreatePostModal() {
     renderPostTagSelect();
     document.getElementById('postTitle').value = '';
     document.getElementById('postContent').value = '';
+    attachCharCounter(document.getElementById('postTitle'), 255);
+    attachCharCounter(document.getElementById('postContent'), 10000);
     currentPostImages = [];
     renderPostImagesPreview();
     updateAttachButtons();

@@ -215,6 +215,8 @@ document.addEventListener('keydown', function (e) {
 
 attachCharCounter(document.getElementById('newCommentContent'), 1000);
 attachCharCounter(document.getElementById('newSubforumDescription'), 10000);
+attachCharCounter(document.getElementById('postTitle'), 255);
+attachCharCounter(document.getElementById('postContent'), 10000);
 
 const subforumSearchInput = document.getElementById('subforumSearchInput');
 if (subforumSearchInput) {
