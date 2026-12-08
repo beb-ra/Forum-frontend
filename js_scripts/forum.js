@@ -757,9 +757,8 @@ async function showPostDetail(postId) {
                 Автор: <a class="author-link" href="?profile=${p.authorId}">${escapeHtml(author)}</a>
                 | Подфорум: ${escapeHtml(subName)}
                 | Дата: ${formatDate(p.creationDate)}
-                ${tag ? `| Тег: ${escapeHtml(tag)}` : ''}
+                ${tag ? `| Тег: ${escapeHtml(tag)}` : ''} 		${renderVoteControls('post', p.postId, p.rating ?? 0)}
             </div>
-            ${renderVoteControls('post', p.postId, p.rating ?? 0)}
             <div class="post-content">${renderExpandableText(p.content, 1000)}</div>
             ${imagesHtml}
         `;
