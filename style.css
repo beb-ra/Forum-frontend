@@ -741,8 +741,7 @@ button.success:hover {
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
-    padding-top: 8px;
-    border-top: 1px solid #f1f5f9;
+    padding-top: 4px;
 }
 
 .author-link {
@@ -1080,7 +1079,7 @@ button.vote-btn.active-down {
 }
 
 .mod-panel {
-    margin-top: 18px;
+    margin: 22px 0;
     padding: 16px 20px;
     border: 1px solid var(--warning-border);
     border-radius: var(--radius-md);
@@ -1917,6 +1916,20 @@ body {
 
 .footer-contacts a:hover {
     text-decoration: underline;
+}
+
+#postDetailContent .post-meta {
+    border-top: none;
+    padding-top: 0;
+}
+
+#postDetailSection > h2 {
+    border-top: 1px solid var(--border-color);
+    border-bottom: none;
+    padding-top: 18px;
+    padding-bottom: 0;
+    margin-top: 18px;
+    margin-bottom: 10px;
 }
 
 @media (max-width: 768px) {

@@ -925,11 +925,7 @@ async function savePostTag(btn) {
         if (!token) { showMessage('Сначала войдите'); return; }
         const sel = document.getElementById('tagSelect');
         if (!sel) return;
-        const newTagId = parseInt(sel.value, 10);
-        if (isNaN(newTagId)) {
-            showMessage('Выберите тег');
-            return;
-        }
+        const newTagId = sel.value ? parseInt(sel.value, 10) : null;
         try {
             const res = await fetch(`${API_URL}/api/posts/${currentPostId}`, {
                 method: 'PUT',
@@ -937,7 +933,7 @@ async function savePostTag(btn) {
                     'Content-Type': 'application/json',
                     'Authorization': 'Bearer ' + token
                 },
-                body: JSON.stringify({ tagId: newTagId })
+                body: JSON.stringify({ ...currentPost, tagId: newTagId })
             });
             if (!res.ok) {
                 showMessage(await parseApiError(res));

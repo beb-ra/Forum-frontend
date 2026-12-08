@@ -159,6 +159,20 @@ document.addEventListener('keydown', function (e) {
 	    return;
         }
 
+	if (target.id === 'postTitle') {
+            e.preventDefault();
+            const contentInput = document.getElementById('postContent');
+            if (contentInput) contentInput.focus();
+            return;
+        }
+
+        if (target.id === 'editPostTitle') {
+            e.preventDefault();
+            const contentInput = document.getElementById('editPostContent');
+            if (contentInput) contentInput.focus();
+            return;
+        }
+
 	if (target.id && target.id.startsWith('editCommentText-')) {
             e.preventDefault();
             const commentId = parseInt(target.id.replace('editCommentText-', ''), 10);
