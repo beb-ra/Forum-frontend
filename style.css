@@ -460,15 +460,15 @@ button.success:hover {
 }
 
 .layout {
-    display: grid;
-    grid-template-columns: 290px minmax(0, 1fr);
+    display: flex;
     gap: 24px;
     align-items: stretch;
 }
 
 .sidebar {
     position: relative;
-    width: 100%;
+    width: 290px;
+    flex-shrink: 0;
     min-height: 225px;
     border: 1px solid var(--primary-soft);
     border-radius: var(--radius-md);
@@ -1682,11 +1682,12 @@ img {
     }
 
     .layout {
-        grid-template-columns: 1fr;
+        flex-direction: column;
     }
 
     .sidebar {
         position: static;
+	width: 100%;
 	min-height: auto;
     }
 
