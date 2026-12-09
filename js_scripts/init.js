@@ -213,6 +213,7 @@ function navigateTo(url) {
 window.addEventListener('popstate', router);
 
 document.addEventListener('click', (e) => {
+    if (e.defaultPrevented) return;
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     const link = e.target.closest('a[href^="?"]');
     if (!link || link.target === '_blank') return;

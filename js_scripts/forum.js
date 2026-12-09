@@ -536,7 +536,8 @@ function renderPosts() {
 
         const author = usersCache[p.authorId] || ('Пользователь ' + p.authorId);
         const tag = p.tagId != null ? tagName(p.tagId) : null;
-        const imagesHtml = (p.images && p.images.length > 0)
+
+	const imagesHtml = (p.images && p.images.length > 0)
             ? `<div class="post-images-container">${p.images.map(img => `<img src="${img.imageUrl}" alt="">`).join('')}</div>`
             : '';
 
