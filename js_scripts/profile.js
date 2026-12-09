@@ -13,6 +13,8 @@ async function showProfilePage(profileId) {
     deleteAccountBtn.style.display = 'none';
     deleteAccountBtn.onclick = null;
     rolesBtn.style.display = 'none';
+    rolesBtn.textContent = 'Настройка полномочий';
+    rolesBtn.className = '';
     rolesBtn.onclick = null;
     banBtn.style.display = 'none';
     banBtn.onclick = null;
@@ -156,7 +158,7 @@ if (userBans.length > 0) {
         } else {
             html += `<ul class="profile-list">`;
             userPosts.forEach(p => {
-                html += `<li class="profile-list-item" style="cursor: pointer;" onclick="window.location.href='?post=${p.postId}'">
+                html += `<li class="profile-list-item" style="cursor: pointer;" onclick="if (!event.target.closest('a')) navigateTo('?post=${p.postId}')">
                     <a class="profile-link" href="?post=${p.postId}">
                         ${escapeHtml(p.title)}
                     </a>
@@ -177,7 +179,7 @@ if (userBans.length > 0) {
         } else {
             html += `<ul class="profile-list">`;
             userComments.forEach(c => {
-                html += `<li class="profile-list-item" style="cursor: pointer;" onclick="window.location.href='?post=${c.postId}'">
+                html += `<li class="profile-list-item" style="cursor: pointer;" onclick="if (!event.target.closest('a')) navigateTo('?post=${c.postId}')">
                     <a class="profile-link" href="?post=${c.postId}">
                         ${escapeHtml(c.postTitle || 'Пост')}
                     </a>
@@ -205,6 +207,7 @@ if (userBans.length > 0) {
         } else {
             if (isGlobalAdmin()) {
                 rolesBtn.style.display = 'inline-block';
+		rolesBtn.textContent = 'Настройка полномочий';
                 rolesBtn.onclick = () => openRolesModal(profileId, u.username || '');
             }
             if (canCurrentUserBan()) {
@@ -249,12 +252,9 @@ async function deleteOwnAccount(uid) {
 
         clearToken();
         currentSubforumId = null;
-        votes = [];
 
-        showMessage('Аккаунт удалён', false);
-        setTimeout(() => {
-            window.location.href = window.location.pathname;
-        }, 800);
+        showMessage('Аккаунт удален', false);
+        navigateTo(window.location.pathname);
     } catch (e) {
         showMessage(e.message);
     }
@@ -698,9 +698,9 @@ async function saveBan(btn) {
 
         if (pid === banUserId) {
             if (accountDeleted) {
-                setTimeout(() => { window.location.href = window.location.pathname; }, 600);
+        	navigateTo(window.location.pathname);
             } else {
-                setTimeout(() => { showProfilePage(banUserId); }, 600);
+        	await showProfilePage(banUserId);
             }
         }
     } catch (e) {

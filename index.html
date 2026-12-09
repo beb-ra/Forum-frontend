@@ -51,27 +51,27 @@
     <!-- Логин -->
     <div id="loginSection" class="section hidden">
         <h2>Вход</h2>
-	<form id="loginForm" onsubmit="event.preventDefault(); login(this.querySelector('button[type=submit]'))">
+	    <form id="loginForm" onsubmit="event.preventDefault(); login(this.querySelector('button[type=submit]'))">
         	<input id="loginEmail" type="email" placeholder="Email" maxlength="255" autocomplete="email" required>
         	<input id="loginPassword" type="password" placeholder="Пароль" maxlength="100" autocomplete="current-password" required>
-		<div class="form-actions">
+		    <div class="form-actions">
         		<button type="submit">Войти</button>
         		<button type="button" class="logout" onclick="showRegister()">Регистрация</button>
-		</div>
+		    </div>
     	</form>
     </div>
 
     <!-- Регистрация -->
     <div id="registerSection" class="section hidden">
         <h2>Регистрация</h2>
-	<form id="registerForm" onsubmit="event.preventDefault(); register(this.querySelector('button[type=submit]'))">
+	    <form id="registerForm" onsubmit="event.preventDefault(); register(this.querySelector('button[type=submit]'))">
         	<input id="regUsername" type="text" placeholder="Имя пользователя" maxlength="50" autocomplete="username" required>
         	<input id="regEmail" type="email" placeholder="Email" maxlength="255" autocomplete="email" required>
         	<input id="regPassword" type="password" placeholder="Пароль" maxlength="100" autocomplete="new-password" required>
-		<div class="form-actions">
+		    <div class="form-actions">
         		<button type="submit">Зарегистрироваться</button>
         		<button type="button" class="logout" onclick="showLogin()">Назад к входу</button>
-		</div>
+		    </div>
     	</form>
     </div>
 
@@ -291,7 +291,7 @@
                 	<button type="submit" class="success">Сохранить</button>
                 	<button type="button" class="logout" onclick="closeEmailModal()">Отмена</button>
             	</div>
-	    </form>
+	        </form>
         </div>
     </div>
 
@@ -300,16 +300,17 @@
         <div class="modal">
             <h2>Изменить Пароль</h2>
             <form id="passwordForm" onsubmit="event.preventDefault(); savePassword(this.querySelector('button[type=submit]'))">
-            <label for="currentPasswordInput">Текущий пароль:</label>
-            <input id="currentPasswordInput" type="password" placeholder="Введите текущий пароль" maxlength="100" autocomplete="current-password" required>
+                <label for="currentPasswordInput">Текущий пароль:</label>
+                <input id="currentPasswordInput" type="password" placeholder="Введите текущий пароль" maxlength="100" autocomplete="current-password" required>
 
-            <label for="newPasswordInput">Новый пароль:</label>
-            <input id="newPasswordInput" type="password" placeholder="Введите новый пароль" maxlength="100" autocomplete="new-password" required>
+                <label for="newPasswordInput">Новый пароль:</label>
+                <input id="newPasswordInput" type="password" placeholder="Введите новый пароль" maxlength="100" autocomplete="new-password" required>
 
-            <div class="modal-actions">
-                <button type="submit" class="success">Сохранить</button>
-                <button type="button" class="logout" onclick="closePasswordModal()">Отмена</button>
-            </div>
+                <div class="modal-actions">
+                    <button type="submit" class="success">Сохранить</button>
+                    <button type="button" class="logout" onclick="closePasswordModal()">Отмена</button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -324,11 +325,11 @@
         <!-- Вкладки -->
         <div class="admin-tabs">
             <button class="admin-tab active" onclick="switchAdminTab('users')">Пользователи</button>
-	    <button class="admin-tab" onclick="switchAdminTab('moderation')">На модерации</button>
-	    <button class="admin-tab" onclick="switchAdminTab('bans')">Баны</button>
-	    <button class="admin-tab" onclick="switchAdminTab('deleted')">Удаленные</button>
-	    <button class="admin-tab" onclick="switchAdminTab('tags')">Теги</button>
-	    <button class="admin-tab" onclick="switchAdminTab('subforums')">Подфорумы</button>
+	        <button class="admin-tab" onclick="switchAdminTab('moderation')">На модерации</button>
+	        <button class="admin-tab" onclick="switchAdminTab('bans')">Баны</button>
+	        <button class="admin-tab" onclick="switchAdminTab('deleted')">Удаленные</button>
+	        <button class="admin-tab" onclick="switchAdminTab('tags')">Теги</button>
+	        <button class="admin-tab" onclick="switchAdminTab('subforums')">Подфорумы</button>
         </div>
 
         <!-- Содержимое вкладки пользователи -->

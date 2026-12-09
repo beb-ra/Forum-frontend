@@ -10,7 +10,6 @@ let currentPostId = null;
 let currentPostCanModerate = false;
 let currentPost = null;
 let currentComments = [];
-let votes = [];
 let currentPostsPage = 1;
 let totalPostsPages = 1;
 const postsPerPage = 10;
@@ -189,6 +188,12 @@ function parseJwt(token) {
     }
 }
 
+function isTokenExpired(token) {
+    const payload = parseJwt(token);
+    if (!payload || !payload.exp) return true;
+    return Date.now() >= payload.exp * 1000;
+}
+
 function getSubforumRoles() {
     const token = getToken();
     if (!token) return [];
@@ -243,14 +248,14 @@ function openOwnProfile() {
         showMessage('Войдите, чтобы открыть профиль');
         return;
     }
-    window.location.href = '?profile=' + id;
+    navigateTo('?profile=' + id);
 }
 
 function goBackToForum() {
-    if (document.referrer && document.referrer.includes(window.location.host) && !document.referrer.includes('profile=')) {
+    if (window.history.length > 1 && document.referrer.includes(window.location.host)) {
         window.history.back();
     } else {
-        window.location.href = window.location.pathname;
+        navigateTo(window.location.pathname);
     }
 }
 
@@ -288,8 +293,11 @@ async function showApp() {
 
     await updateBanStatus();
     await ensureTagsLoaded();
-    await loadSubforums();
-    await loadVotes();
+    if (!allSubforums.length && !subforums.length) {
+        await loadSubforums();
+    } else {
+        renderSubforums();
+    }
     renderRoleBadges();
     updateNavUI();
     loadNotifications();
@@ -305,11 +313,21 @@ async function showApp() {
 function showPostDetailSection() {
     hideAllSections();
     document.getElementById('postDetailSection').className = 'section';
+    const topbarRight = document.getElementById('topbarRight');
+    const topbarCenter = document.getElementById('topbarCenter');
+    if (topbarRight) topbarRight.style.display = 'flex';
+    if (topbarCenter) topbarCenter.style.display = 'flex';
+    window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
 function showProfileSection() {
     hideAllSections();
     document.getElementById('profileSection').className = 'section';
+    const topbarRight = document.getElementById('topbarRight');
+    const topbarCenter = document.getElementById('topbarCenter');
+    if (topbarRight) topbarRight.style.display = 'flex';
+    if (topbarCenter) topbarCenter.style.display = 'flex';
+    window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
 function toggleCreatePostForm() {

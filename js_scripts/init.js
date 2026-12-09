@@ -14,75 +14,26 @@ document.addEventListener('keydown', e => {
         closeAdminToolsModal();
         closeModeratorToolsModal();
 	closeSubforumInfoModal();
-	closeSubforumInfoModal();
+	closeProfileEditModal();
+	closeCreatePostModal();
     }
 });
 
 // Точка входа
 (async function init() {
-    const params = new URLSearchParams(window.location.search);
-    const postId = params.get('post');
-    const profileId = params.get('profile');
-    const subforumParam = params.get('subforum');
-    const myPostsParam = params.get('my-posts');
-    const searchParam = params.get('search');
-    const tagParam = params.get('tag');
-    const usersParam = params.get('users');
-
-    if (getToken()) {
-        try {
-            const res = await fetch(`${API_URL}/api/users/me`, {
-                headers: { 'Authorization': 'Bearer ' + getToken() }
-            });
-            if (res.status === 401 || res.status === 404) {
-                clearToken();
-            } else {
-		loadNotifications();
-	    }
-        } catch (e) {
-            console.warn("Сервер недоступен, проверка токена пропущена");
+    try {
+        const token = getToken();
+        if (token && isTokenExpired(token)) {
+            localStorage.removeItem('token');
+            localStorage.removeItem('username');
+            localStorage.removeItem('userId');
         }
-    }
-
-    await ensureTagsLoaded();
-
-    if (profileId) {
+        await ensureTagsLoaded();
         await loadSubforums();
-        showProfilePage(parseInt(profileId, 10));
-        return;
-    }
-
-    if (postId) {
-        await loadSubforums();
-        showPostDetail(postId);
-        return;
-    }
-
-    if (usersParam) {
-    	isShowingUsers = true;
-    } else if (myPostsParam) {
-    	isShowingMyPosts = true;
-    }
-    
-    if (subforumParam) {
-        currentSubforumId = parseInt(subforumParam, 10);
-    }
-    if (tagParam) {
-        currentTagId = parseInt(tagParam, 10);
-    }
-
-    if (searchParam) {
-        currentSearchQuery = searchParam;
-        setTimeout(() => {
-            const searchInput = document.getElementById('globalSearchInput');
-            if (searchInput) searchInput.value = searchParam;
-        }, 100);
-    }
-
-    if (getToken()) {
-        showApp();
-    } else {
-        showLogin();
+        await router();
+    } finally {
+        const loading = document.getElementById('loadingSection');
+        if (loading) loading.classList.add('hidden');
     }
 })();
 
@@ -92,47 +43,10 @@ window.addEventListener('pageshow', (event) => {
     }
 });
 
-window.addEventListener('scroll', function() {
-    const btn = document.getElementById('backToTopBtn');
-    if (!btn) return;
-
-    if (window.scrollY > 300) {
-        btn.style.display = 'block';
-    } else {
-        btn.style.display = 'none';
-    }
-});
-
 function scrollToTop() {
     window.scrollTo({
         top: 0,
         behavior: 'smooth'
-    });
-}
-
-const globalSearchInput = document.getElementById('globalSearchInput');
-if (globalSearchInput) {
-    let globalSearchTimer;
-
-    globalSearchInput.addEventListener('input', function () {
-        clearTimeout(globalSearchTimer);
-        if (this.value.trim() === '') {
-            if (currentSearchQuery !== '') {
-                triggerSearch();
-            }
-            return;
-        }
-        globalSearchTimer = setTimeout(() => {
-            triggerSearch();
-        }, 300);
-    });
-
-    globalSearchInput.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            clearTimeout(globalSearchTimer);
-            triggerSearch();
-        }
     });
 }
 
@@ -236,24 +150,102 @@ attachCharCounter(document.getElementById('newTagName'), 20);
 
 const subforumSearchInput = document.getElementById('subforumSearchInput');
 if (subforumSearchInput) {
-    let subSearchTimer;
-
-    subforumSearchInput.addEventListener('input', function () {
-        clearTimeout(subSearchTimer);
-        if (this.value.trim() === '') {
-            loadSubforums('');
-            return;
-        }
-        subSearchTimer = setTimeout(() => {
-            loadSubforums(this.value);
+    let subforumSearchTimer = null;
+    subforumSearchInput.addEventListener('input', (e) => {
+        clearTimeout(subforumSearchTimer);
+        subforumSearchTimer = setTimeout(() => {
+            loadSubforums(e.target.value);
         }, 250);
     });
+}
 
-    subforumSearchInput.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            clearTimeout(subSearchTimer);
-            loadSubforums(this.value);
+const globalSearchInput = document.getElementById('globalSearchInput');
+if (globalSearchInput) {
+    let searchTimer = null;
+    globalSearchInput.addEventListener('input', () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => {
+            triggerSearch();
+        }, 350);
+    });
+}
+
+async function router() {
+    const params = new URLSearchParams(window.location.search);
+    const postId = params.get('post');
+    const profileId = params.get('profile');
+
+    if (profileId) {
+        const pid = parseInt(profileId, 10);
+        if (!isNaN(pid)) {
+            await showProfilePage(pid);
+            return;
+        }
+    }
+    if (postId) {
+        showPostDetail(postId);
+        return;
+    }
+
+    isShowingUsers = Boolean(params.get('users'));
+    isShowingMyPosts = Boolean(params.get('my-posts'));
+    currentSubforumId = params.get('subforum') ? parseInt(params.get('subforum'), 10) : null;
+    currentTagId = params.get('tag') ? parseInt(params.get('tag'), 10) : null;
+    currentSearchQuery = params.get('search') || '';
+    currentPostsPage = 1;
+    currentUsersPage = 1;
+
+    const searchInput = document.getElementById('globalSearchInput');
+    if (searchInput) searchInput.value = currentSearchQuery;
+
+    await showApp();
+}
+
+function navigateTo(url) {
+    closeAdminToolsModal();
+    closeModeratorToolsModal();
+    closeSubforumInfoModal();
+
+    if (window.location.pathname + window.location.search === url) return;
+    window.history.pushState({}, '', url);
+    router();
+}
+window.addEventListener('popstate', router);
+
+document.addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    const link = e.target.closest('a[href^="?"]');
+    if (!link || link.target === '_blank') return;
+    e.preventDefault();
+    navigateTo(link.getAttribute('href'));
+});
+
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) {
+            if (overlay.id === 'confirmModal') {
+                closeConfirmModal(false);
+                return;
+            }
+            if (overlay.id === 'alertModal') {
+                closeAlertModal();
+                return;
+            }
+            overlay.classList.remove('open');
+            if (overlay.id === 'subforumInfoModal') {
+                editingSubforumId = null;
+            }
+        }
+    });
+});
+
+const backToTopBtn = document.getElementById('backToTopBtn');
+if (backToTopBtn) {
+    window.addEventListener('scroll', () => {
+        if (window.scrollY > 300) {
+            backToTopBtn.style.display = 'block';
+        } else {
+            backToTopBtn.style.display = 'none';
         }
     });
 }

@@ -35,7 +35,7 @@
                 document.getElementById('loginEmail').value = '';
                 document.getElementById('loginPassword').value = '';
 
-                showApp();
+                await router();
             } catch (e) {
                 showMessage('Ошибка: ' + e.message);
             }
@@ -100,6 +100,6 @@
         function logout() {
             clearToken();
             currentSubforumId = null;
-            votes = [];
+	    window.history.replaceState({}, '', window.location.pathname);
             showLogin();
         }

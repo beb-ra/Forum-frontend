@@ -81,15 +81,6 @@ function makeSubforumItem(name, id, description = '') {
     li.appendChild(nameSpan);
 
     li.onclick = () => {
-        currentSubforumId = id;
-        currentTagId = null;
-        currentPostsPage = 1;
-        updateNavUI();
-        renderSubforums();
-        renderSubforumSelect();
-        loadPosts();
-        updateBanStatus();
-
         const params = new URLSearchParams();
         if (isShowingMyPosts) params.set('my-posts', '1');
         if (id !== null) params.set('subforum', id);
@@ -97,7 +88,7 @@ function makeSubforumItem(name, id, description = '') {
         const newUrl = params.toString()
             ? `${window.location.pathname}?${params.toString()}`
             : window.location.pathname;
-        window.history.pushState({}, '', newUrl);
+        navigateTo(newUrl);
     };
     return li;
 }
@@ -223,7 +214,6 @@ async function saveSubforumChanges(btn) {
             document.getElementById('subforumInfoDescription').textContent =
                 description || 'Описание отсутствует.';
             cancelEditSubforumInModal();
-            showMessage('Подфорум обновлен', false);
         } catch (e) {
             showMessage('Ошибка: ' + e.message);
         }
@@ -328,29 +318,6 @@ async function deleteSubforum(id, name) {
     if (!isGlobalAdmin()) { showMessage('Только администратор может удалять подфорумы'); return; }
 
     try {
-        const postsRes = await fetch(`${API_URL}/api/posts?page=1&pageSize=10000`, {
-            headers: { 'Authorization': 'Bearer ' + token }
-        });
-        if (!postsRes.ok) {
-            showMessage(await parseApiError(postsRes, 'Не удалось получить список постов'));
-            return;
-        }
-        const data = await postsRes.json();
-        const allPosts = data.items || [];
-
-        const postsToDelete = allPosts.filter(p =>
-            p.subforumId === id && !p.isDeleted
-        );
-
-        let failed = 0;
-        for (const p of postsToDelete) {
-            const r = await fetch(`${API_URL}/api/posts/${p.postId}`, {
-                method: 'DELETE',
-                headers: { 'Authorization': 'Bearer ' + token }
-            });
-            if (!r.ok) failed++;
-        }
-
         const res = await fetch(`${API_URL}/api/subforums/${id}`, {
             method: 'DELETE',
             headers: { 'Authorization': 'Bearer ' + token }
@@ -362,10 +329,6 @@ async function deleteSubforum(id, name) {
         }
 
         if (currentSubforumId === id) currentSubforumId = null;
-
-        if (failed > 0) {
-            showMessage(`Подфорум удален, но ${failed} пост(ов) удалить не удалось`);
-        }
 
         await loadSubforums();
         await loadPosts();
@@ -416,33 +379,7 @@ async function ensureUsernamesLoaded(ids) {
     await Promise.all(uniq.map(id => getUsername(id)));
 }
 
-async function loadVotes() {
-    try {
-        const res = await fetch(`${API_URL}/api/votes`);
-        if (!res.ok) return;
-        votes = await res.json();
-    } catch (e) { }
-}
-
-function getMyVote(type, id) {
-    const uid = getCurrentUserId();
-    if (uid == null) return 0;
-    const vote = votes.find(v => v.userId === uid &&
-        (type === 'post' ? v.postId === id : v.commentId === id));
-    return vote ? vote.voteType : 0;
-}
-
-function computeScore(type, id) {
-    let score = 0;
-    votes.forEach(v => {
-        if (type === 'post' && v.postId === id) score += v.voteType;
-        if (type === 'comment' && v.commentId === id) score += v.voteType;
-    });
-    return score;
-}
-
-function updateVoteUI(type, id, score) {
-    const myVote = getMyVote(type, id);
+function updateVoteUI(type, id, score, myVote) {
     const wrapper = document.querySelector(
         `[data-vote-type="${type}"][data-vote-id="${id}"]`
     );
@@ -463,8 +400,7 @@ function updateVoteUI(type, id, score) {
     if (downBtn) downBtn.classList.toggle('active-down', myVote === -1);
 }
 
-function renderVoteControls(type, id, score) {
-    const myVote = getMyVote(type, id);
+function renderVoteControls(type, id, score, myVote = 0) {
     const upClass = myVote === 1 ? ' active-up' : '';
     const downClass = myVote === -1 ? ' active-down' : '';
     const scoreClass = score > 0 ? ' positive' : (score < 0 ? ' negative' : '');
@@ -479,70 +415,55 @@ function renderVoteControls(type, id, score) {
 
 async function votePost(postId, value, btn) {
     return withBtnLock(btn, async () => {
-        const ok = await voteOnTarget('post', postId, value);
-        if (!ok) return;
-
-        const newScore = computeScore('post', postId);
+        const result = await voteOnTarget('post', postId, value);
+        if (!result) return;
 
         const p = posts.find(x => x.postId === postId);
-        if (p) p.rating = newScore;
-        if (currentPost && currentPost.postId === postId) currentPost.rating = newScore;
-
-        updateVoteUI('post', postId, newScore);
+        if (p) { p.rating = result.rating; p.userVote = result.userVote; }
+        if (currentPost && currentPost.postId === postId) {
+            currentPost.rating = result.rating;
+            currentPost.userVote = result.userVote;
+        }
+        updateVoteUI('post', postId, result.rating, result.userVote);
     });
 }
 
 async function voteComment(commentId, value, btn) {
     return withBtnLock(btn, async () => {
-        const ok = await voteOnTarget('comment', commentId, value);
-        if (!ok) return;
-        const newScore = computeScore('comment', commentId);
+        const result = await voteOnTarget('comment', commentId, value);
+        if (!result) return;
+
         const c = currentCommentsList.find(x => x.commentId === commentId);
-        if (c) c.rating = newScore;
-        updateVoteUI('comment', commentId, newScore);
+        if (c) { c.rating = result.rating; c.userVote = result.userVote; }
+        updateVoteUI('comment', commentId, result.rating, result.userVote);
     });
 }
 
 async function voteOnTarget(type, id, value) {
     const token = getToken();
-    if (!token) { showMessage('Сначала войдите'); return false; }
-    const uid = getCurrentUserId();
-    const existing = votes.find(v => v.userId === uid &&
-        (type === 'post' ? v.postId === id : v.commentId === id));
+    if (!token) { showMessage('Сначала войдите'); return null; }
+
     try {
-        if (existing && existing.voteType === value) {
-            const res = await fetch(`${API_URL}/api/votes/${existing.voteId}`, {
-                method: 'DELETE',
-                headers: { 'Authorization': 'Bearer ' + token }
-            });
-            if (!res.ok) {
-                showMessage(await parseApiError(res, 'Ошибка отмены голоса'));
-                return false;
-            }
-        } else {
-            const body = {
+        const res = await fetch(`${API_URL}/api/votes`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify({
                 postId: type === 'post' ? id : null,
                 commentId: type === 'comment' ? id : null,
                 voteType: value
-            };
-            const res = await fetch(`${API_URL}/api/votes`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': 'Bearer ' + token
-                },
-                body: JSON.stringify(body)
-            });
-            if (!res.ok) {
-                showMessage(await parseApiError(res, 'Ошибка голосования'));
-                return false;
-            }
+            })
+        });
+        if (!res.ok) {
+            showMessage(await parseApiError(res, 'Ошибка голосования'));
+            return null;
         }
-        await loadVotes();
-        return true;
+        return await res.json();
     } catch (e) {
         showMessage('Ошибка: ' + e.message);
-        return false;
+        return null;
     }
 }
 
@@ -610,7 +531,7 @@ function renderPosts() {
         div.style.cursor = 'pointer';
         div.onclick = (e) => {
             if (e.target.closest('a') || e.target.closest('button')) return;
-            window.location.href = `?post=${p.postId}`;
+            navigateTo(`?post=${p.postId}`);
         };
 
         const author = usersCache[p.authorId] || ('Пользователь ' + p.authorId);
@@ -631,7 +552,7 @@ function renderPosts() {
                 Автор: <a class="author-link" href="?profile=${p.authorId}">${escapeHtml(author)}</a>
                 ${tag ? ` | Тег: <a href="?tag=${p.tagId}" class="tag-link" onclick="goToTag(event, ${p.tagId})">${escapeHtml(tag)}</a>` : ''}
                 ${p.commentCount ? ` | <a class="post-title-link" href="?post=${p.postId}">💬</a> ${p.commentCount}` : ''}
-                ${renderVoteControls('post', p.postId, p.rating ?? 0)}
+                ${renderVoteControls('post', p.postId, p.rating ?? 0, p.userVote ?? 0)}
             </div>
         `;
         container.appendChild(div);
@@ -719,7 +640,6 @@ async function showPostDetail(postId) {
     container.innerHTML = '';
 
     try {
-        await loadVotes();
         const res = await fetch(`${API_URL}/api/posts/${currentPostId}`, {
             headers: token ? { 'Authorization': 'Bearer ' + token } : {}
         });
@@ -757,7 +677,7 @@ async function showPostDetail(postId) {
                 Автор: <a class="author-link" href="?profile=${p.authorId}">${escapeHtml(author)}</a>
                 | Подфорум: ${escapeHtml(subName)}
                 | Дата: ${formatDate(p.creationDate)}
-                ${tag ? `| Тег: ${escapeHtml(tag)}` : ''} 		${renderVoteControls('post', p.postId, p.rating ?? 0)}
+                ${tag ? `| Тег: ${escapeHtml(tag)}` : ''} 		${renderVoteControls('post', p.postId, p.rating ?? 0, p.userVote ?? 0)}
             </div>
             <div class="post-content">${renderExpandableText(p.content, 1000)}</div>
             ${imagesHtml}
@@ -947,24 +867,30 @@ async function savePostTag(btn) {
 }
 
 async function deleteCurrentPost(btn) {
-    return withBtnLock(btn, async () => {
-        if (!confirm('Удалить этот пост?')) return;
-        const token = getToken();
-        if (!token) { showMessage('Сначала войдите'); return; }
-        try {
-            const res = await fetch(`${API_URL}/api/posts/${currentPostId}`, {
-                method: 'DELETE',
-                headers: { 'Authorization': 'Bearer ' + token }
+    showConfirm(
+        'Вы действительно хотите удалить этот пост?',
+        async () => {
+            await withBtnLock(btn, async () => {
+                const token = getToken();
+                if (!token) { showMessage('Сначала войдите'); return; }
+                try {
+                    const res = await fetch(`${API_URL}/api/posts/${currentPostId}`, {
+                        method: 'DELETE',
+                        headers: { 'Authorization': 'Bearer ' + token }
+                    });
+                    if (!res.ok) {
+                        showMessage(await parseApiError(res, 'Ошибка удаления'));
+                        return;
+                    }
+                    navigateTo(window.location.pathname);
+                } catch (e) {
+                    showMessage('Ошибка: ' + e.message);
+                }
             });
-            if (!res.ok) {
-                showMessage(await parseApiError(res, 'Ошибка удаления'));
-                return;
-            }
-            setTimeout(() => { window.location.href = window.location.pathname; }, 500);
-        } catch (e) {
-            showMessage('Ошибка: ' + e.message);
-        }
-    });
+        },
+        'Удаление поста',
+        'Удалить'
+    );
 }
 
 function createCommentElement(node, isReply = false) {
@@ -1009,7 +935,7 @@ function createCommentElement(node, isReply = false) {
                 <strong>${escapeHtml(author)}</strong>
             </a>
             · ${formatDate(node.creationDate)}
-            ${renderVoteControls('comment', node.commentId, node.rating ?? 0)}
+            ${renderVoteControls('comment', node.commentId, node.rating ?? 0, node.userVote ?? 0)}
             ${pinBtn}
             ${replyBtn}
             ${editBtn}
@@ -1046,6 +972,7 @@ function createCommentElement(node, isReply = false) {
 }
 
 async function loadComments(postId, canModerate, isLoadMore = false) {
+    const token = getToken();
     currentCommentsCanModerate = canModerate;
     const list = document.getElementById('commentsList');
 
@@ -1062,7 +989,9 @@ async function loadComments(postId, canModerate, isLoadMore = false) {
     }
 
     try {
-        const res = await fetch(`${API_URL}/api/comments?postId=${postId}&page=${currentCommentsPage}&pageSize=${commentsPerPage}`);
+        const res = await fetch(`${API_URL}/api/comments?postId=${postId}&page=${currentCommentsPage}&pageSize=${commentsPerPage}`, {
+            headers: token ? { 'Authorization': 'Bearer ' + token } : {}
+        });
         if (!res.ok) throw new Error('Ошибка сервера');
         const data = await res.json();
         totalCommentsPages = Math.ceil(data.totalCount / commentsPerPage) || 1;
@@ -1099,10 +1028,13 @@ async function loadComments(postId, canModerate, isLoadMore = false) {
 }
 
 async function loadReplies(commentId, btnElement, containerElement) {
+    const token = getToken();
     btnElement.style.display = 'none';
     containerElement.innerHTML = 'Загрузка ответов...';
     try {
-        const res = await fetch(`${API_URL}/api/comments?postId=${currentPostId}&parentCommentId=${commentId}`);
+        const res = await fetch(`${API_URL}/api/comments?postId=${currentPostId}&parentCommentId=${commentId}`, {
+            headers: token ? { 'Authorization': 'Bearer ' + token } : {}
+        });
         if (!res.ok) throw new Error('Ошибка при загрузке ответов');
         const data = await res.json();
         containerElement.innerHTML = '';
@@ -1110,6 +1042,7 @@ async function loadReplies(commentId, btnElement, containerElement) {
             containerElement.innerHTML = 'Ответов нет.';
             return;
         }
+	currentCommentsList = currentCommentsList.concat(data.items);
         await ensureUsernamesLoaded(data.items.map(c => c.authorId));
         data.items.forEach(reply => {
             containerElement.appendChild(createCommentElement(reply, true));
@@ -1262,24 +1195,30 @@ async function saveEditedComment(commentId, btn) {
 }
 
 async function deleteCommentById(id, btn) {
-    return withBtnLock(btn, async () => {
-        if (!confirm('Удалить комментарий?')) return;
-        const token = getToken();
-        if (!token) { showMessage('Сначала войдите'); return; }
-        try {
-            const res = await fetch(`${API_URL}/api/comments/${id}`, {
-                method: 'DELETE',
-                headers: { 'Authorization': 'Bearer ' + token }
+    showConfirm(
+        'Вы действительно хотите удалить этот комментарий?',
+        async () => {
+            await withBtnLock(btn, async () => {
+                const token = getToken();
+                if (!token) { showMessage('Сначала войдите'); return; }
+                try {
+                    const res = await fetch(`${API_URL}/api/comments/${id}`, {
+                        method: 'DELETE',
+                        headers: { 'Authorization': 'Bearer ' + token }
+                    });
+                    if (!res.ok) {
+                        showMessage(await parseApiError(res, 'Ошибка удаления'));
+                        return;
+                    }
+                    await loadComments(currentPostId, currentCommentsCanModerate, false);
+                } catch (e) {
+                    showMessage('Ошибка: ' + e.message);
+                }
             });
-            if (!res.ok) {
-                showMessage(await parseApiError(res, 'Ошибка удаления'));
-                return;
-            }
-            await loadComments(currentPostId, currentCommentsCanModerate, false);
-        } catch (e) {
-            showMessage('Ошибка: ' + e.message);
-        }
-    });
+        },
+        'Удаление комментария',
+        'Удалить'
+    );
 }
 
 async function submitComment(btn) {
@@ -1752,88 +1691,41 @@ function updateNavUI() {
 
 function goToMainPage(e) {
     if (e) e.preventDefault();
-    window.history.pushState({}, '', window.location.pathname);
-    isShowingMyPosts = false;
-    isShowingUsers = false;
-    currentSubforumId = null;
-    currentTagId = null;
-    currentPostsPage = 1;
-    clearGlobalSearch();
-    updateNavUI();
-    hideAllSections();
-    document.getElementById('appSection').className = 'section';
-    updateUserInfoHeader();
-    updateBanStatus();
-    renderSubforums();
-    loadPosts();
+    navigateTo(window.location.pathname);
 }
 
 function goToMyPosts(e) {
     if (e) e.preventDefault();
-    if (!getToken()) {
-        showMessage('Войдите, чтобы увидеть свои посты');
-        return;
-    }
-    window.history.pushState({}, '', '?my-posts=1');
-    isShowingMyPosts = true;
-    isShowingUsers = false;
-    currentSubforumId = null;
-    currentTagId = null;
-    currentPostsPage = 1;
-    clearGlobalSearch();
-    updateNavUI();
-    hideAllSections();
-    document.getElementById('appSection').className = 'section';
-    updateUserInfoHeader();
-    updateBanStatus();
-    renderSubforums();
-    loadPosts();
+    if (!getToken()) { showMessage('Войдите, чтобы увидеть свои посты'); return; }
+    navigateTo('?my-posts=1');
 }
 
 function goToUsers(e) {
     if (e) e.preventDefault();
-    window.history.pushState({}, '', '?users=1');
-    isShowingUsers = true;
-    isShowingMyPosts = false;
-    currentSubforumId = null;
-    currentTagId = null;
-    currentUsersPage = 1;
-    clearGlobalSearch();
-    updateNavUI();
-    hideAllSections();
-    document.getElementById('appSection').className = 'section';
-    updateUserInfoHeader();
-    loadUsersList();
+    navigateTo('?users=1');
 }
 
 function triggerSearch() {
     const input = document.getElementById('globalSearchInput');
-    currentSearchQuery = input.value.trim();
+    const query = input ? input.value.trim() : '';
 
     if (isShowingUsers) {
-        currentUsersPage = 1;
         const params = new URLSearchParams();
         params.set('users', '1');
-        if (currentSearchQuery) params.set('search', currentSearchQuery);
-        window.history.pushState({}, '', `${window.location.pathname}?${params.toString()}`);
-        loadUsersList();
+        if (query) params.set('search', query);
+        navigateTo(`${window.location.pathname}?${params.toString()}`);
         return;
     }
-
-    currentPostsPage = 1;
-    currentTagId = null;
 
     const params = new URLSearchParams();
     if (isShowingMyPosts) params.set('my-posts', '1');
     if (currentSubforumId !== null) params.set('subforum', currentSubforumId);
-    if (currentSearchQuery) params.set('search', currentSearchQuery);
+    if (query) params.set('search', query);
 
     const newUrl = params.toString()
         ? `${window.location.pathname}?${params.toString()}`
         : window.location.pathname;
-    window.history.pushState({}, '', newUrl);
-    renderSubforums();
-    loadPosts();
+    navigateTo(newUrl);
 }
 
 function openCreatePostModal() {
@@ -1871,20 +1763,17 @@ function renderPostTagSelect() {
 
 function goToTag(e, tagId) {
     if (e) e.preventDefault();
-    currentTagId = tagId;
-    currentPostsPage = 1;
 
     const params = new URLSearchParams();
     if (isShowingMyPosts) params.set('my-posts', '1');
     if (currentSubforumId !== null) params.set('subforum', currentSubforumId);
-    if (currentTagId !== null) params.set('tag', currentTagId);
+    if (tagId !== null) params.set('tag', tagId);
     if (currentSearchQuery) params.set('search', currentSearchQuery);
 
     const newUrl = params.toString()
         ? `${window.location.pathname}?${params.toString()}`
         : window.location.pathname;
-    window.history.pushState({}, '', newUrl);
-    loadPosts();
+    navigateTo(newUrl);
 }
 
 function openModeratorToolsModal() {
@@ -2387,7 +2276,8 @@ function renderNotifications() {
                 if (!n.isRead) {
                     await markNotificationRead(n.id);
                 }
-                window.location.href = link.getAttribute('href');
+                document.getElementById('notifDropdown')?.classList.remove('open');
+                navigateTo(link.getAttribute('href'));
             });
         });
 
@@ -2508,7 +2398,7 @@ function renderUsersList() {
         div.className = 'user-card';
         div.onclick = (e) => {
             if (e.target.closest('a')) return;
-            window.location.href = `?profile=${u.userId}`;
+            navigateTo(`?profile=${u.userId}`);
         };
 
         div.innerHTML = `
