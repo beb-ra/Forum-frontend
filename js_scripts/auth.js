@@ -34,7 +34,6 @@
 
                 document.getElementById('loginEmail').value = '';
                 document.getElementById('loginPassword').value = '';
-
                 await router();
             } catch (e) {
                 showMessage('Ошибка: ' + e.message);
@@ -90,7 +89,7 @@
                 document.getElementById('regEmail').value = '';
                 document.getElementById('regPassword').value = '';
 
-                showApp();
+                await router();
             } catch (e) {
                 showMessage('Ошибка: ' + e.message);
             }

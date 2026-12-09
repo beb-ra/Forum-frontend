@@ -22,14 +22,6 @@ document.addEventListener('keydown', e => {
 // Точка входа
 (async function init() {
     try {
-        const token = getToken();
-        if (token && isTokenExpired(token)) {
-            localStorage.removeItem('token');
-            localStorage.removeItem('username');
-            localStorage.removeItem('userId');
-        }
-        await ensureTagsLoaded();
-        await loadSubforums();
         await router();
     } finally {
         const loading = document.getElementById('loadingSection');
@@ -171,6 +163,18 @@ if (globalSearchInput) {
 }
 
 async function router() {
+    const token = getToken();
+    if (!token || isTokenExpired(token)) {
+        clearToken();
+        showLogin();
+        return;
+    }
+
+    await ensureTagsLoaded();
+    if (!allSubforums.length && !subforums.length) {
+        await loadSubforums();
+    }
+
     const params = new URLSearchParams(window.location.search);
     const postId = params.get('post');
     const profileId = params.get('profile');
