@@ -1721,6 +1721,7 @@ function triggerSearch() {
     const params = new URLSearchParams();
     if (isShowingMyPosts) params.set('my-posts', '1');
     if (currentSubforumId !== null) params.set('subforum', currentSubforumId);
+    if (currentTagId !== null) params.set('tag', currentTagId);
     if (query) params.set('search', query);
 
     const newUrl = params.toString()
